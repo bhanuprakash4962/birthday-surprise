@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Rajeshwari!</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 100%);
+            --accent-color: #e91e63;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: manipulation; /* Prevents double-tap zoom delay on mobile */
+        }
+
+        body {
+            background: var(--bg-gradient);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #ui-layer {
+            position: relative;
+            padding-top: 40px;
+            width: 100%;
+            text-align: center;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .title {
+            color: var(--accent-color);
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #880e4f;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.7);
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Balloon Stage */
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        /* Balloon Styling */
+        .balloon {
+            position: absolute;
+            width: 90px; /* Slightly larger */
+            height: 110px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            cursor: pointer;
+            box-shadow: inset -10px -10px 0 rgba(0,0,0,0.1);
+            /* Visual string */
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Larger hit area to make clicking easier */
+        .balloon::before {
+            content: "";
+            position: absolute;
+            top: -15px;
+            left: -15px;
+            right: -15px;
+            bottom: -15px;
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .balloon::after {
+            content: "";
+            position: absolute;
+            bottom: -50px;
+            width: 2px;
+            height: 50px;
+            background: rgba(0,0,0,0.15);
+        }
+
+        /* Message Display Overlay */
+        #message-display {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .message-card {
+    background: white;
+    padding: 40px;
+    border-radius: 25px;
+    text-align: center;
+    position: relative;
+    max-width: 85%;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+}
+
+        #close-msg {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 35px;
+            cursor: pointer;
+            color: #bbb;
+            line-height: 1;
+        }
+
+        #msg-text {
+            font-size: 1.8rem;
+            color: #d81b60;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <h1 class="title">Pop the Balloons! 🎈</h1>
+        <p class="subtitle">Click a balloon for a surprise</p>
+    </div>
+
+    <div id="game-container"></div>
+
+    <!-- Message Overlay -->
+    <div id="message-display" class="hidden">
+        <div class="message-card">
+            <span id="close-msg">&times;</span>
+            <p id="msg-text"></p>
+        </div>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        const messages = [
+    "Hey Rajeshwari!",
+    "Hope today is amazing ✨",
+    "You deserve lots of happiness 💖",
+
+`It's been 12 months and 19 days since we first met, and 11 months and 8 days since I sent my first message without knowing we would become best friends. But I truly like our friendship, and I’m really happy to have you as a friend.
+
+You are a very hardworking, dependable, self-disciplined, and mature woman. You always have your boundaries, and you never let them go even for a moment.
+
+But it's funny—sometimes you get really tense and worked up in situations that seem small, and other times you stay so calm and peaceful in situations that scare me a lot 😂.
+
+I really like the way you are introverted, the way you value your personal space, the way you keep yourself at the center of your universe and prioritize yourself before everything else. And sometimes you even notice small changes in me, which makes me really happy and comfortable.
+
+I just wanted to say this as a friend, and I’m really sorry if this makes you uncomfortable in any way.
+
+Thank you so much, and I hope you have a great future.`,
+
+    "Happy Birthday Rajeshwari 🎂",
+    "From Bhanu 🎈"
+];
+
+        const colors = ['#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE', '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE', '#B2FF59', '#EEFF41', '#FFFF00', '#FFD740', '#FFAB40', '#FF6E40'];
+
+        const container = document.getElementById('game-container');
+        const messageDisplay = document.getElementById('message-display');
+        const msgText = document.getElementById('msg-text');
+        const closeBtn = document.getElementById('close-msg');
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let msgIndex = 0;
+        let particles = [];
+        let animationFrame;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.onresize = resize;
+        resize();
+
+        function createBalloon() {
+            const balloon = document.createElement('div');
+            balloon.className = 'balloon';
+            
+            // Random horizontal start
+            const startX = Math.random() * (window.innerWidth - 100);
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const speed = 1.2 + Math.random() * 1.5; // Slightly slower for easier clicking
+            
+            // Start well below the screen
+            let currentY = window.innerHeight + 150;
+            
+            balloon.style.left = startX + 'px';
+            balloon.style.backgroundColor = color;
+            container.appendChild(balloon);
+
+            function update() {
+                if (!balloon.parentElement) return;
+                
+                currentY -= speed;
+                const sway = Math.sin(currentY / 60) * 20;
+                
+                // Use translateY for performance and consistency
+                balloon.style.top = '0px'; 
+                balloon.style.transform = `translate(${sway}px, ${currentY}px)`;
+
+                // Remove when off top of screen
+                if (currentY < -200) {
+                    balloon.remove();
+                } else {
+                    requestAnimationFrame(update);
+                }
+            }
+
+            // Enhanced click/touch handler
+            const handlePop = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                popBalloon(balloon, startX + swayValue(currentY), currentY);
+            };
+
+            function swayValue(y) {
+                return Math.sin(y / 60) * 20;
+            }
+
+            balloon.addEventListener('mousedown', handlePop);
+            balloon.addEventListener('touchstart', handlePop);
+
+            requestAnimationFrame(update);
+        }
+
+        function popBalloon(balloon, x, y) {
+            // Audio Feedback
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } catch(e) {}
+
+            // Show Message
+            msgText.innerText = messages[msgIndex % messages.length];
+            messageDisplay.classList.remove('hidden');
+            msgIndex++;
+
+            // Trigger Confetti at pop location
+            createConfetti(x + 45, y + 55);
+            balloon.remove();
+        }
+
+        function createConfetti(x, y) {
+            for (let i = 0; i < 40; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: (Math.random() - 0.5) * 15,
+                    size: Math.random() * 7 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1.0
+                });
+            }
+            if (!animationFrame) animateParticles();
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let active = false;
+
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25; // gravity
+                p.life -= 0.015;
+
+                if (p.life > 0) {
+                    active = true;
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            if (active) {
+                animationFrame = requestAnimationFrame(animateParticles);
+            } else {
+                particles = [];
+                animationFrame = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        closeBtn.onclick = () => messageDisplay.classList.add('hidden');
+
+        // Start Spawning from the bottom
+        setInterval(createBalloon, 1500);
+        
+        // Initial spawn delay to let the page settle
+        setTimeout(() => {
+            for(let i=0; i<3; i++) setTimeout(createBalloon, i * 600);
+        }, 500);
+
+    </script>
+</body>
+</html>
